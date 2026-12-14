@@ -77,10 +77,10 @@ Mock контроллеры возвращают статические данн
 #### 1. Запусти зависимости (БД):
 
 ```bash
-bash localenv.sh
+docker compose up -d
 ```
 
-Скрипт запустит MySQL в Docker контейнере.
+Запустит MySQL в Docker контейнере (`rfr-mysql`, порт 3306) из `docker-compose.yaml`.
 
 #### 2. Запусти rfr-auth:
 
