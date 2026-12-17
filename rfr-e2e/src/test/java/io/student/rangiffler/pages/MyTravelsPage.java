@@ -6,10 +6,6 @@ import io.qameta.allure.Step;
 
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
 
-/**
- * Авторизованная часть фронтенда (после входа редирект на /my-travels).
- * Признак успешного входа — адрес /my-travels и наличие кнопки «Logout» в шапке.
- */
 public class MyTravelsPage extends AbstractPage {
 
   public MyTravelsPage(Page page) {

@@ -6,10 +6,6 @@ import io.qameta.allure.Step;
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
 import static io.student.rangiffler.config.TestConfig.AUTH_URL;
 
-/**
- * Страница регистрации rfr-auth: GET/POST {auth}/register.
- * Успешная регистрация отображает блок .form__paragraph_success.
- */
 public class RegisterPage extends AbstractPage {
 
   private static final String USERNAME_INPUT = "#username";
@@ -55,7 +51,6 @@ public class RegisterPage extends AbstractPage {
     return this;
   }
 
-  /** Открыть форму, заполнить и отправить — полный цикл регистрации. */
   public RegisterPage register(String username, String password) {
     return open()
         .fillRegistrationForm(username, password, password)

@@ -1,9 +1,5 @@
 package io.student.rangiffler.config;
 
-/**
- * Адреса запущенных сервисов Rangiffler для E2E-тестов.
- * Можно переопределить системными свойствами (./gradlew test -Dauth.url=... -Dfront.url=...).
- */
 public final class TestConfig {
 
   public static final String AUTH_URL = property("auth.url", "http://localhost:9001");

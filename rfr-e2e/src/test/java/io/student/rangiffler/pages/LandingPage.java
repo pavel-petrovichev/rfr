@@ -6,10 +6,6 @@ import io.qameta.allure.Step;
 
 import static io.student.rangiffler.config.TestConfig.FRONT_URL;
 
-/**
- * Лендинг фронтенда (rfr-gql-client): кнопки «Login» и «Register».
- * Пока идёт загрузка пользователя показывается Loader — ждём появления кнопки.
- */
 public class LandingPage extends AbstractPage {
 
   public LandingPage(Page page) {
