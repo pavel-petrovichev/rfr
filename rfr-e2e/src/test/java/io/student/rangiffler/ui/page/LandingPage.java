@@ -1,32 +1,33 @@
-package io.student.rangiffler.pages;
+package io.student.rangiffler.ui.page;
 
+import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
 import com.microsoft.playwright.options.AriaRole;
 import io.qameta.allure.Step;
 
 import static io.student.rangiffler.config.TestConfig.FRONT_URL;
 
-public class LandingPage extends AbstractPage {
+public final class LandingPage {
+
+  public static final String URL = FRONT_URL + "/";
+
+  private final Page page;
+  private final Locator loginButton;
 
   public LandingPage(Page page) {
-    super(page);
-  }
-
-  @Override
-  protected String url() {
-    return FRONT_URL + "/";
+    this.page = page;
+    this.loginButton = page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Login"));
   }
 
   @Step("Открыть фронтенд Rangiffler")
   public LandingPage open() {
-    page.navigate(url());
-    page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Login")).waitFor();
+    page.navigate(URL);
     return this;
   }
 
   @Step("Нажать «Login» (переход в rfr-auth)")
   public AuthLoginPage clickLogin() {
-    page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Login")).click();
+    loginButton.click();
     return new AuthLoginPage(page);
   }
 }
