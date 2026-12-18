@@ -8,6 +8,8 @@
 - **Не писать комментарии к коду.** Никаких Javadoc, блочных или строчных комментариев —
   имя класса/метода и чистая структура должны описывать намерение сами. Если нужен комментарий —
   это сигнал переименовать или упростить. Не исключая и новых файлов: писать «как есть», без пояснений.
+- Исключение — маркеры инъекции языка IDE: `//language=SQL` над каждой SQL-строкой (это директива IDE, а не текст
+  для читателя). SQL в тестах — ключевые слова ЗАГЛАВНЫМИ (`INSERT INTO`, `SELECT … FROM`, `DELETE FROM`).
 
 ## Структура и раздел сборки
 - Gradle (корневой `./gradlew`, wrapper лежит в корне репо) ведёт **только Java-модули**:
@@ -52,6 +54,8 @@ Java-классы модели `rfr-api` в `io.student.rangiffler.model.*` (н�
   через `@PreAuthorize` на контроллерах; claim токена `sub` = текущий username.
 - RSA-ключ подписи `rfr-auth` перегенерируется при каждом рестарте → все ранее выданные токены
   становятся невалидными; после перезапуска `rfr-auth` нужен повторный вход.
+- Пароль в `rangiffler-auth`.`user` хранится **с префиксом алгоритма** (`{bcrypt}$2a$10$...`, код пишет
+  `PasswordEncoderFactories.createDelegatingPasswordEncoder()`); если вставить «голый» BCrypt-хеш — вход не пройдёт.
 
 ## База данных
 Две схемы MySQL: `rangiffler-api` и `rangiffler-auth`, обе с `createDatabaseIfNotExist=true`,
@@ -65,11 +69,24 @@ UUID пользователя в двух схемах независимы (с�
 - Каждая GraphQL-операция изолирована в хуке `src/hooks/use*` со стабильным `operationName`
   (используется тестами для перехвата). `.env` (в коммите) хранит `VITE_*` URL.
 
-## Модуль E2E (пока заготовка)
+## Модуль E2E
 `rfr-e2e` подключает JUnit 6 + Playwright Java + Allure 3 + AspectJ weaver (`configurations.agent`).
-**Есть только заглушка**: `src/test/java/io/student/rangiffler/test/fake/SimpleTest.java`.
-Фреймворк `@ApiLogin`/`@TestUser` из корневого README — это целевой дизайн, а не готовый код.
-Запуск: `./gradlew :rfr-e2e:test`; один тест: `./gradlew :rfr-e2e:test --tests <FQCN>`.
+Конфигурация — только через `config/TestProperties` (`-Drfr.<key>` либо `RFR_<KEY>`): `rfr.auth.url`,
+`rfr.front.url`, `rfr.headless`, и по схеме на БД — `rfr.db.auth.url|username|password`, `rfr.db.api.url|username|password`.
+**Реализовано**: `fixture/UserFixture` (`AutoCloseable`, инкапсулирует весь жизненный цикл тестового пользователя:
+весь свой SQL, `INSERT` в конструкторе, `DELETE` в `close()`, проверки `exists()` / `authenticates()` / `authorities()`)
++ `extension/UserExtension` (`BeforeEachCallback` + `ParameterResolver`, только привязка к JUnit: кладёт фикстуру
+в `ExtensionContext.Store` под индексом параметра и резолвит `@User`-параметры) + `annotation/User` + `model/TestUser`.
+Доступ к БД: `db/Databases` (enum `AUTH`/`API` со своими `dataSource()` / `transactionManager()`) и `db/Jdbc`
+(`client()` → Spring `JdbcClient`, `inTransaction()`); JPA и Spring-контекст в тестах не поднимаются.
+Удаляет пользователя **сам стор** — JUnit закрывает `AutoCloseable`-значения при закрытии контекста теста, `AfterEachCallback`
+не нужен, уборка работает и при падении теста. Оба `DELETE` в `close()` уходят в БД всегда (без транзакции): сбой первого
+не отменяет второй, ошибки агрегируются через `suppressed`; `create()` при этом остаётся в одной транзакции.
+Предпосылки UI-тестов создаются так, а не через сам UI (образец — `test/LoginTest`).
+Тест самого расширения — `extension/UserExtensionTest` (он падает, если после тестов в БД остались созданные ими пользователи).
+`@ApiLogin`, фото и партнёры из целевого дизайна корневого README — пока не код.
+Запуск: `./gradlew :rfr-e2e:test`; один тест: `./gradlew :rfr-e2e:test --tests <FQCN>`; тестам, которые ходят
+в БД, нужен `docker compose up -d`.
 Параллельное выполнение JUnit **отключено** в `junit-platform.properties` (цифры fixed=3 не учитывать).
 
 ## Прочее

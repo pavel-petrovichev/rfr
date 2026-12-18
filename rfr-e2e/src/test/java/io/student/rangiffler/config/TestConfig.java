@@ -8,9 +8,9 @@ import java.util.List;
 
 public class TestConfig implements OptionsFactory {
 
-  public static final String AUTH_URL = property("auth.url", "http://localhost:9001");
-  public static final String FRONT_URL = property("front.url", "http://localhost:3001");
-  private static final boolean HEADLESS = Boolean.parseBoolean(property("headless", "true"));
+  public static final String AUTH_URL = TestProperties.get("auth.url", "http://localhost:9001");
+  public static final String FRONT_URL = TestProperties.get("front.url", "http://localhost:3001");
+  private static final boolean HEADLESS = Boolean.parseBoolean(TestProperties.get("headless", "true"));
 
   @Override
   public Options getOptions() {
@@ -18,13 +18,5 @@ public class TestConfig implements OptionsFactory {
         .setHeadless(HEADLESS)
         .setLaunchOptions(new BrowserType.LaunchOptions()
             .setArgs(List.of("--no-sandbox", "--disable-dev-shm-usage")));
-  }
-
-  private static String property(String key, String defaultValue) {
-    String value = System.getProperty("rfr." + key);
-    if (value == null || value.isBlank()) {
-      value = System.getenv("RFR_" + key.replace('.', '_').toUpperCase());
-    }
-    return (value == null || value.isBlank()) ? defaultValue : value;
   }
 }

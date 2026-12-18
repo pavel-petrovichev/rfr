@@ -5,6 +5,7 @@ import com.microsoft.playwright.Page;
 import com.microsoft.playwright.TimeoutError;
 import com.microsoft.playwright.options.WaitForSelectorState;
 import io.qameta.allure.Step;
+import io.student.rangiffler.model.TestUser;
 
 import static io.student.rangiffler.config.TestConfig.FRONT_URL;
 
@@ -24,6 +25,11 @@ public final class AuthLoginPage {
     this.submitButton = page.locator("button.form__submit");
     this.consentScopes = page.locator("input[name='scope']");
     this.consentSubmitButton = page.locator("#submit-consent");
+  }
+
+  @Step("Войти под тестовым пользователем")
+  public MyTravelsPage login(TestUser user) {
+    return login(user.username(), user.password());
   }
 
   @Step("Войти как '{username}' и подтвердить доступ (consent)")
