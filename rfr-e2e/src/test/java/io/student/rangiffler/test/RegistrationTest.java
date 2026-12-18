@@ -7,9 +7,8 @@ import io.qameta.allure.Story;
 import io.student.rangiffler.config.TestConfig;
 import io.student.rangiffler.ui.page.LandingPage;
 import io.student.rangiffler.ui.page.RegisterPage;
+import io.student.rangiffler.utils.RandomDataUtils;
 import org.junit.jupiter.api.Test;
-
-import java.util.concurrent.ThreadLocalRandom;
 
 @Feature("Аутентификация")
 @Story("Регистрация и последующий вход")
@@ -18,8 +17,8 @@ public class RegistrationTest {
 
   @Test
   void shouldRegisterAndThenLogin(Page page) {
-    String username = "e2e_" + System.currentTimeMillis() + ThreadLocalRandom.current().nextInt(100, 999);
-    String password = "Secret123";
+    String username = RandomDataUtils.username();
+    String password = RandomDataUtils.password();
 
     new RegisterPage(page)
         .open()
