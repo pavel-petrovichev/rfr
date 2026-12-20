@@ -130,6 +130,17 @@ UI-тесты: `test/auth/LoginTest` (успешный вход), `test/auth/Log
 `./gradlew :rfr-e2e:test --tests <FQCN>`; тестам, которые ходят в БД, нужен `./localenv.sh`.
 Параллельное выполнение JUnit **отключено** в `junit-platform.properties` (цифры fixed=3 не учитывать).
 
+## CI
+- `.github/workflows/build.yml`: job `changes` (`dorny/paths-filter@v4`) отдаёт outputs
+  `api | auth | e2e | frontend | shared`, дальше идут `api`, `auth`, `e2e`, `frontend` с
+  `if: needs.changes.outputs.<модуль> == 'true' || needs.changes.outputs.shared == 'true'`.
+  `predicate-quantifier: some-with-excludes` обязателен: по умолчанию фильтр срабатывает на «совпал хотя бы с
+  одним правилом», и без него `'!**/*.md'` не исключает документацию из фильтра модуля.
+- Job `e2e` только компилирует тесты (`./gradlew :rfr-e2e:testClasses`): вариант `-x test` отменил бы и компиляцию,
+  а сам прогон требует живой стенд (БД + оба бэкенда + фронт) — в CI он пока не настроен.
+- CI-окружение: Temurin 25 (`setup-java`, `cache: gradle`) для Java-модулей и Node 22 (`setup-node`,
+  `cache-dependency-path: rfr-gql-client/package-lock.json`) для фронта — Vite 8 на более старом Node падает.
+
 ## Прочее
 - Ошибки GraphQL возвращаются с **HTTP 200** и массивом `errors[]`; смотри `extensions.classification`
   (`NOT_FOUND` / `BAD_REQUEST` фронтенд показывает пользователю).
