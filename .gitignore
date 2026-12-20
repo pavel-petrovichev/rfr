@@ -33,5 +33,7 @@ dist/
 Thumbs.db
 
 # Local agent notes
-AGENTS.md
 docs/
+
+# Playwright MCP output
+.playwright-mcp/
