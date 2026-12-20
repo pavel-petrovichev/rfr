@@ -660,7 +660,7 @@ public class UserExtensionTest {
     `annotation/User`, `model/TestUser`, `data/db/Databases`, `data/db/Jdbc`, `data/db/Sql`,
     `src/test/resources/sql/<schema>/*.sql`.
     Тест расширения: `extension/UserExtensionTest` (он же проверяет, что пользователей не осталось).
-    Пример использования в UI-сценарии: `test/LoginTest` — пользователь создаётся в БД, тест только входит через
+    Пример использования в UI-сценарии: `test/auth/LoginTest` — пользователь создаётся в БД, тест только входит через
     `rfr-auth` и проверяет переход в `/my-travels`; предпосылки больше не создаются самим UI-тестом.
 
 Запуск (нужен `docker compose up -d`): `./gradlew :rfr-e2e:test --tests io.student.rangiffler.extension.UserExtensionTest`.

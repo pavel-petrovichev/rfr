@@ -12,6 +12,9 @@
   один запрос — один файл, ключевые слова ЗАГЛАВНЫМИ (`INSERT INTO`, `SELECT … FROM`, `DELETE FROM`). В `.java`
   SQL-тексты не дублируют (читает `rfr-e2e/.../data/db/Sql.query(Databases.AUTH, "user-insert")`), поэтому и маркеры
   инъекции вроде `//language=SQL` не нужны — IDE работает с SQL как с отдельным языком прямо в `.sql`.
+- Конвенции UI-автотестов вынесены в скиллы и обязательны: `.opencode/skills/rfr-page-object` (Page Object/Component,
+  в том числе запрет выводить пароли и токены в `@Step`) и `.opencode/skills/rfr-ui-test` (названия UI-тестов и
+  `@DisplayName` — без деталей реализации).
 
 ## Структура и раздел сборки
 - Gradle (корневой `./gradlew`, wrapper лежит в корне репо) ведёт **только Java-модули**:
@@ -28,6 +31,10 @@
   (в новой сессии шелла — заново; при необходимости сбрось кэш путей: `hash -r`).
 - HQL в `@Query` JPA проверяется только при **старте приложения с живой БД** — `./gradlew build`
   плохой HQL НЕ поймает. Нужно поднять сервис.
+- Страница `/profile`: выбор страны — MUI `Select`, то есть `<div role="combobox">`, а не `<select>`
+  (`selectOption`/`inputValue` не работают, значение появляется только после подгрузки справочника и читается текстом;
+  код страны живёт в скрытом `#select-location`). `#image__input` и ссылка `Profile` продублированы в DOM,
+  и `img` с `src^="data:image"` два (аватар и флаг страны) — локаторы скоупят `main` / `getByRole(BANNER)`.
 
 ## Порядок запуска и порты (строго в этом порядке)
 1. `docker compose up -d` → MySQL 8.4 на 3306 (контейнер `rfr-mysql`, root/`secret`).
@@ -58,6 +65,9 @@ Java-классы модели `rfr-api` в `io.student.rangiffler.model.*` (н�
   становятся невалидными; после перезапуска `rfr-auth` нужен повторный вход.
 - Пароль в `rangiffler-auth`.`user` хранится **с префиксом алгоритма** (`{bcrypt}$2a$10$...`, код пишет
   `PasswordEncoderFactories.createDelegatingPasswordEncoder()`); если вставить «голый» BCrypt-хеш — вход не пройдёт.
+- Неудачный вход: POST `/login` → `/login?error`, сообщение в `<p class="form__error form__alert">` (роли у `<p>` нет —
+  в PO допустим CSS-локатор). И при неверном пароле, и при несуществующем пользователе текст один — `Bad credentials`:
+  Spring Security скрывает `UsernameNotFoundException` (`hideUserNotFoundExceptions` по умолчанию).
 
 ## База данных
 Две схемы MySQL: `rangiffler-api` и `rangiffler-auth`, обе с `createDatabaseIfNotExist=true`,
@@ -91,7 +101,10 @@ UUID пользователя в двух схемах независимы (с�
 не нужен, уборка работает и при падении теста. Все `DELETE` в `close()` уходят в БД всегда (без транзакции): три команды —
 права и `user` в `rangiffler-auth`, `user` в `rangiffler-api`; сбой одной не отменяет остальные, ошибки агрегируются через
 `suppressed`; `create()` при этом остаётся в одной транзакции.
-Предпосылки UI-тестов создаются так, а не через сам UI (образец — `test/LoginTest`).
+Предпосылки UI-тестов создаются так, а не через сам UI (образец — `test/auth/LoginTest`).
+UI-тесты: `test/auth/LoginTest` (успешный вход), `test/auth/LoginNegativeTest` (`Bad credentials` и при неверном
+пароле, и при несуществующем пользователе), `test/profile/ProfileTest` (сохранение имени, фамилии, страны и аватара
+с чтением после `reload`, возврат сохранённых значений по `Reset`, смена страны между двумя фиксированными).
 Тест самого расширения — `extension/UserExtensionTest` (он падает, если после тестов в БД остались созданные ими пользователи).
 `@ApiLogin`, фото и партнёры из целевого дизайна корневого README — пока не код.
 Запуск: `./gradlew :rfr-e2e:test`; один тест: `./gradlew :rfr-e2e:test --tests <FQCN>`; тестам, которые ходят
