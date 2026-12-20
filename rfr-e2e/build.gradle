@@ -52,5 +52,6 @@ allure {
 
 test {
     useJUnitPlatform()
+    outputs.upToDateWhen { false }
     jvmArgumentProviders.add({ ["-javaagent:${configurations.agent.singleFile}"] } as CommandLineArgumentProvider)
 }

@@ -123,7 +123,7 @@ Spring Authorization Server автоматически предоставляе�
 
 ```bash
 # 1. MySQL на 3306 (docker compose up -d в корне)
-# 2. rfr-auth — ДО rfr-api (нужен для JWKS)
+# 2. rfr-auth: желательно до rfr-api — второму он нужен при первой проверке токена, а не при старте
 cd rfr-auth && ../gradlew bootRun
 ```
 

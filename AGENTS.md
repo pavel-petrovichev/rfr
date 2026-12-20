@@ -22,6 +22,11 @@
 - `rfr-gql-client` (React SPA) — **не** Gradle-проект, это отдельное npm/Vite-приложение.
   Не жди, что `./gradlew` соберёт или протестирует фронтенд.
 - Gradle запускай из папки модуля родительским wrapper'ом: `cd rfr-api && ../gradlew bootRun`.
+- Корневые задачи: `./gradlew runAll` (оба бэкенда одновременно) и `./gradlew e2e` (вся суица `rfr-e2e`, всегда заново —
+  `outputs.upToDateWhen { false }` на `test`). Параллельность `runAll` даёт `org.gradle.parallel=true`
+  в `gradle.properties`; без него `:rfr-auth:bootRun` заблокировал бы сборку и `rfr-api` бы не стартовал.
+  Консоль `runAll` показывает вывод только одного `bootRun` (и `--console=verbose` не помогает) — логи второго
+  модуля смотри отдельным `../gradlew bootRun` в другом терминале.
 
 ## Ловушки тулчейна (самые частые грабли)
 - **Java 25** через Gradle toolchain; **Spring Boot 4.1.1** использует **Jackson 3**
@@ -42,11 +47,19 @@
   код страны живёт в скрытом `#select-location`). `#image__input` и ссылка `Profile` продублированы в DOM,
   и `img` с `src^="data:image"` два (аватар и флаг страны) — локаторы скоупят `main` / `getByRole(BANNER)`.
 
-## Порядок запуска и порты (строго в этом порядке)
+## Порядок запуска и порты
 1. `./localenv.sh` (`docker compose up -d --wait mysql`) → MySQL 8.4 на 3306 (контейнер `rfr-mysql`, root/`secret`).
+   Без БД оба бэкенда падают при старте — это единственная обязательная очередь.
 2. `rfr-auth` на **9001**.
-3. `rfr-api` на **8081** (при старте нужен `rfr-auth` для JWKS).
+3. `rfr-api` на **8081**.
 4. `rfr-gql-client` на **3001** (`npm run dev`).
+   Пункты 2 и 3 одной командой — `./gradlew runAll`, порядок 2→3 не критичен. Проверено искусственной задержкой
+   старта `rfr-auth` на 45 с: `rfr-api` поднялся и работал, не видя `rfr-auth` — Boot создаёт ленивый
+   `SupplierJwtDecoder`, метаданные OIDC и JWKS запрашиваются при первой проверке токена, а не при старте контекста.
+   Без `rfr-auth` падает только запрос с Bearer: ответ `401`, в логе `JwtDecoderInitializationException:
+   Failed to lazily resolve the supplied JwtDecoder instance` → `Unable to resolve the Configuration with the
+   provided Issuer of "http://localhost:9001"`. Неудачная попытка не кэшируется: после появления `rfr-auth`
+   та же проверка проходит (LoginTest зелёный против api, поднятого на 60 с раньше auth).
 Порт 3001 должен совпадать с redirect URI клиента авторизации `http://localhost:3001/authorized`.
 `./ports.sh` убивает всё, что занимает 9001/8081/3001.
 
@@ -113,8 +126,8 @@ UI-тесты: `test/auth/LoginTest` (успешный вход), `test/auth/Log
 с чтением после `reload`, возврат сохранённых значений по `Reset`, смена страны между двумя фиксированными).
 Тест самого расширения — `extension/UserExtensionTest` (он падает, если после тестов в БД остались созданные ими пользователи).
 `@ApiLogin`, фото и партнёры из целевого дизайна корневого README — пока не код.
-Запуск: `./gradlew :rfr-e2e:test`; один тест: `./gradlew :rfr-e2e:test --tests <FQCN>`; тестам, которые ходят
-в БД, нужен `./localenv.sh`.
+Запуск: `./gradlew e2e` (вся суица, всегда без пропуска) или `./gradlew :rfr-e2e:test`; один тест:
+`./gradlew :rfr-e2e:test --tests <FQCN>`; тестам, которые ходят в БД, нужен `./localenv.sh`.
 Параллельное выполнение JUnit **отключено** в `junit-platform.properties` (цифры fixed=3 не учитывать).
 
 ## Прочее

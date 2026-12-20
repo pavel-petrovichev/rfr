@@ -103,7 +103,8 @@ Controller (GraphQL) → Service Interface → ServiceImpl → Repository → My
 
 ```bash
 # 1. MySQL должен быть на 3306 (docker compose up -d в корне)
-# 2. rfr-auth должен работать на 9001 (нужен для JWKS)
+# 2. MySQL на 3306 — обязателен; rfr-auth на 9001 нужен для проверки токенов,
+#    без него api стартует, но запросы с Bearer дают 401
 cd rfr-api && ../gradlew bootRun
 ```
 
