@@ -3,7 +3,7 @@ package io.student.rangiffler.extension;
 import io.qameta.allure.Feature;
 import io.qameta.allure.Story;
 import io.student.rangiffler.annotation.User;
-import io.student.rangiffler.fixture.UserFixture;
+import io.student.rangiffler.data.UserFixture;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -35,6 +35,15 @@ public class UserExtensionTest {
   }
 
   @Test
+  @DisplayName("Тот же пользователь создаётся в схеме rangiffler-api, его UUID там независимый")
+  void shouldCreateUserInApiDatabase(@User UserFixture fixture) {
+    CREATED.add(fixture);
+
+    assertTrue(fixture.apiUserExists());
+    assertNotEquals(fixture.user().id(), fixture.apiUserId());
+  }
+
+  @Test
   @DisplayName("Каждый параметр получает отдельного пользователя")
   void shouldProvideIndependentUsers(@User UserFixture first, @User UserFixture second) {
     CREATED.add(first);
@@ -51,11 +60,13 @@ public class UserExtensionTest {
     fixture.close();
 
     assertFalse(fixture.exists());
+    assertFalse(fixture.apiUserExists());
   }
 
   @AfterAll
   static void shouldDeleteUsersAfterTests() {
     assertFalse(CREATED.isEmpty());
     assertTrue(CREATED.stream().noneMatch(UserFixture::exists));
+    assertTrue(CREATED.stream().noneMatch(UserFixture::apiUserExists));
   }
 }

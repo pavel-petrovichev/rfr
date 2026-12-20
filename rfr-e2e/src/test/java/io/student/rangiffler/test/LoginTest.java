@@ -14,13 +14,13 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 
 @Feature("Аутентификация")
-@Story("Вход под пользователем, созданным UserExtension")
+@Story("Вход под существующим пользователем")
 @ExtendWith(UserExtension.class)
 @UsePlaywright(TestConfig.class)
 public class LoginTest {
 
   @Test
-  @DisplayName("Созданный расширением пользователь входит через rfr-auth и попадает в /my-travels")
+  @DisplayName("Пользователь входит через rfr-auth и попадает в /my-travels")
   void shouldLoginPreparedUser(@User TestUser user, Page page) {
     new LandingPage(page)
         .open()

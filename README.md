@@ -601,12 +601,13 @@ void exampleTest2(User createdUser) { ... }
 ```
 
    **Уже реализовано: `UserExtension` + `UserFixture` (модуль `rfr-e2e`)** — предпосылка «пользователь» создаётся до теста и
-уничтожается вместе с контекстом теста. Пользователь заводится в схеме `rangiffler-auth` чистым JDBC на SQL-строках
-(Spring `JdbcClient`, транзакция через `DataSourceTransactionManager`; без JPA и без Spring-контекста): строка в `user`
-(пароль — хеш `{bcrypt}...`, как его пишет `rfr-auth` через `PasswordEncoderFactories.createDelegatingPasswordEncoder()`,
+уничтожается вместе с контекстом теста. Пользователь заводится в обеих схемах MySQL чистым JDBC на SQL из ресурсов
+(Spring `JdbcClient`, транзакция через `DataSourceTransactionManager`; без JPA и без Spring-контекста): в `rangiffler-auth`
+— строка в `user` (пароль — хеш `{bcrypt}...`, как его пишет `rfr-auth` через `PasswordEncoderFactories.createDelegatingPasswordEncoder()`,
 поэтому под таким пользователем можно реально войти — «голый» `$2a$...` без префикса `{bcrypt}` не аутентифицируется)
-и две строки в `authority` (`read`, `write`).
-Создание и удаление — каждое в своей транзакции, поэтому неудачная вставка не оставляет «сирот».
+и две строки в `authority` (`read`, `write`); в `rangiffler-api` — строка в `user` с `country_id` страны `ru`
+(так же, как делает сам `rfr-api` в `createNewUserIfNotPresent`), без неё пользователь есть в авторизации, но отсутствует
+в предметной схеме API. Вставка прав — в одной транзакции с пользователем, уборка — без транзакций.
 
 ```java
 @ExtendWith(UserExtension.class)
@@ -619,16 +620,19 @@ public class UserExtensionTest {
 }
 ```
 
-  - Жизненный цикл пользователя целиком в `fixture/UserFixture`: там SQL, выбор учётных данных (`RandomDataUtils`, если в
+  - Жизненный цикл пользователя целиком в `data/UserFixture`: там SQL, выбор учётных данных (`RandomDataUtils`, если в
     аннотации пусто), `INSERT` в конструкторе и `DELETE` в `close()`. Плюс проверки состояния БД прямо из фикстуры:
-    `exists()`, `authenticates()` (хеш в БД совпадает с паролем фикстуры) и `authorities()`. Расширение
+    `exists()`, `authenticates()` (хеш в БД совпадает с паролем фикстуры), `authorities()` и `apiUserExists()` /
+    `apiUserId()` (строка в `rangiffler-api`; UUID там независим от `user().id()` — схемы связаны только по `username`).
+    Расширение
     (`UserExtension`, `BeforeEachCallback`) только читает аннотацию `@User` и кладёт фикстуру в `ExtensionContext.Store`.
     Удаляет пользователя **сам `Store`**: при закрытии контекста теста JUnit закрывает `AutoCloseable`-значения, и вызывается
     `UserFixture.close()`. `AfterEachCallback` в расширении нет, уборка работает и если тест упал.
-  - `close()` выполняется без транзакции и по очереди: сначала `DELETE FROM authority`, затем `DELETE FROM user`. Падение
-    первой команды не отменяет вторую — обе выполняются всегда, а ошибки агрегируются (вторая бросается как основная,
-    первая добавляется в `suppressed`). Из-за FK `fk_authorities_users` сбой удаления прав обычно блокирует и удаление
-    пользователя, но вторая команда при этом гарантированно уходит в БД, и видно обе причины.
+  - `close()` выполняется без транзакции и по очереди: `DELETE FROM authority` и `DELETE FROM user` в `rangiffler-auth`,
+    затем `DELETE FROM user` в `rangiffler-api`. Падение любой команды не отменяет остальные — все выполняются всегда,
+    а ошибки агрегируются (последняя бросается как основная, предыдущие добавляются в `suppressed`). Из-за FK
+    `fk_authorities_users` сбой удаления прав обычно блокирует и удаление пользователя, но остальные команды при этом
+    гарантированно уходят в БД, и видны все причины.
     `create()` наоборот остаётся в одной транзакции: неудачная вставка прав не должна оставлять пользователя без `authority`.
   - `@User` стоит на параметре; тип параметра — `TestUser` (данные для входа) или `UserFixture` (доступ к данным через
     `user()`, плюс `close()` и проверки). Расширение подключается через `@ExtendWith(UserExtension.class)` на классе.
@@ -638,15 +642,23 @@ public class UserExtensionTest {
     `RandomDataUtils.username()` / `RandomDataUtils.password()`.
   - Параметров `@User` в тесте может быть несколько — каждый получает отдельного пользователя (фикстуры лежат в сторе под
     индексами параметров), и все они удаляются после теста.
-  - Доступ к БД: `db/Databases` — enum `AUTH` / `API` со схемы MySQL `rangiffler-auth` / `rangiffler-api`, у каждой схемы свои
-    `dataSource()` и `transactionManager()`; `db/Jdbc` — `Jdbc.client(Databases.AUTH)` (Spring `JdbcClient`) и
+  - Доступ к БД: `data/db/Databases` — enum `AUTH` / `API` со схемы MySQL `rangiffler-auth` / `rangiffler-api`, у каждой схемы свои
+    `dataSource()` и `transactionManager()`; `data/db/Jdbc` — `Jdbc.client(Databases.AUTH)` (Spring `JdbcClient`) и
     `Jdbc.inTransaction(Databases.AUTH, jdbc -> ...)`. Конфиг: `rfr.db.auth.url` / `rfr.db.auth.username` /
     `rfr.db.auth.password` и аналогично `rfr.db.api.*` (`-Drfr.db.auth.url=...` или `RFR_DB_AUTH_URL=...`); по умолчанию
     `jdbc:mysql://localhost:3306/rangiffler-<auth|api>?serverTimezone=UTC` и `root`/`secret`.
-  - SQL фикстуры — ключевые слова заглавными (`INSERT INTO`, `SELECT … FROM`, `DELETE FROM`), каждая строка помечена
-    маркером инъекции `//language=SQL`. При этом SQL в `rfr-e2e` больше нигде нет: тесты и page object’ы к БД напрямую не ходят.
-  - Код: `extension/UserExtension` (только привязка к JUnit), `fixture/UserFixture` (весь жизненный цикл пользователя и его SQL),
-    `annotation/User`, `model/TestUser`, `db/Databases`, `db/Jdbc`.
+  - SQL вынесен в ресурсы: `rfr-e2e/src/test/resources/sql/<schema>/*.sql` — папка = схема БД, один запрос — один файл,
+    ключевые слова заглавными. `sql/auth/` (`rangiffler-auth`): `user-insert.sql`, `user-insert-authority.sql`,
+    `user-select-id.sql`, `user-select-password.sql`, `user-select-authorities.sql`, `user-delete-authorities.sql`,
+    `user-delete.sql`. `sql/api/` (`rangiffler-api`): `user-insert.sql` (строка профиля с `country_id` по коду страны),
+    `user-select-id.sql`, `user-delete.sql`. Имена совпадают, потому что путь всегда начинается со схемы, — запрос к
+    другой базе не подставишь. В Java текст не дублируется: `data/db/Sql.query(Databases.AUTH, "user-insert")` берёт имя
+    папки из `Databases.schema()` и читает файл с тестового classpath, а IDE подсвечивает и валидирует SQL в самих
+    `.sql`-файлах. При этом SQL в модуле больше нигде нет:
+    тесты и page object’ы к БД напрямую не ходят.
+  - Код: `extension/UserExtension` (только привязка к JUnit), `data/UserFixture` (весь жизненный цикл пользователя),
+    `annotation/User`, `model/TestUser`, `data/db/Databases`, `data/db/Jdbc`, `data/db/Sql`,
+    `src/test/resources/sql/<schema>/*.sql`.
     Тест расширения: `extension/UserExtensionTest` (он же проверяет, что пользователей не осталось).
     Пример использования в UI-сценарии: `test/LoginTest` — пользователь создаётся в БД, тест только входит через
     `rfr-auth` и проверяет переход в `/my-travels`; предпосылки больше не создаются самим UI-тестом.

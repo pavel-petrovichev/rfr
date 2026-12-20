@@ -1,4 +1,4 @@
-package io.student.rangiffler.db;
+package io.student.rangiffler.data.db;
 
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.transaction.support.TransactionTemplate;

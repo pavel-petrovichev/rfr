@@ -8,8 +8,10 @@
 - **Не писать комментарии к коду.** Никаких Javadoc, блочных или строчных комментариев —
   имя класса/метода и чистая структура должны описывать намерение сами. Если нужен комментарий —
   это сигнал переименовать или упростить. Не исключая и новых файлов: писать «как есть», без пояснений.
-- Исключение — маркеры инъекции языка IDE: `//language=SQL` над каждой SQL-строкой (это директива IDE, а не текст
-  для читателя). SQL в тестах — ключевые слова ЗАГЛАВНЫМИ (`INSERT INTO`, `SELECT … FROM`, `DELETE FROM`).
+- SQL-запросы тестов — в ресурсах: `rfr-e2e/src/test/resources/sql/<schema>/*.sql` (папка = схема БД: `auth`, `api`),
+  один запрос — один файл, ключевые слова ЗАГЛАВНЫМИ (`INSERT INTO`, `SELECT … FROM`, `DELETE FROM`). В `.java`
+  SQL-тексты не дублируют (читает `rfr-e2e/.../data/db/Sql.query(Databases.AUTH, "user-insert")`), поэтому и маркеры
+  инъекции вроде `//language=SQL` не нужны — IDE работает с SQL как с отдельным языком прямо в `.sql`.
 
 ## Структура и раздел сборки
 - Gradle (корневой `./gradlew`, wrapper лежит в корне репо) ведёт **только Java-модули**:
@@ -61,6 +63,9 @@ Java-классы модели `rfr-api` в `io.student.rangiffler.model.*` (н�
 Две схемы MySQL: `rangiffler-api` и `rangiffler-auth`, обе с `createDatabaseIfNotExist=true`,
 `ddl-auto: none`. Миграции — в `src/main/resources/db/migration/...` каждого модуля (Flyway).
 UUID пользователя в двух схемах независимы (связь только по `username`).
+В `rangiffler-api`.`user` нет `password` и `authority` (это только в `rangiffler-auth`) и обязателен `country_id`
+(FK на `country`); сам `rfr-api` создаёт такую строку при первом запросе — `UserServiceImpl.createNewUserIfNotPresent`
+берёт страну по коду `ru`.
 
 ## Проверки фронтенда (выполнять в rfr-gql-client/)
 - `npm ci`, затем `npm run dev` (dev-сервер).
@@ -73,15 +78,19 @@ UUID пользователя в двух схемах независимы (с�
 `rfr-e2e` подключает JUnit 6 + Playwright Java + Allure 3 + AspectJ weaver (`configurations.agent`).
 Конфигурация — только через `config/TestProperties` (`-Drfr.<key>` либо `RFR_<KEY>`): `rfr.auth.url`,
 `rfr.front.url`, `rfr.headless`, и по схеме на БД — `rfr.db.auth.url|username|password`, `rfr.db.api.url|username|password`.
-**Реализовано**: `fixture/UserFixture` (`AutoCloseable`, инкапсулирует весь жизненный цикл тестового пользователя:
-весь свой SQL, `INSERT` в конструкторе, `DELETE` в `close()`, проверки `exists()` / `authenticates()` / `authorities()`)
+**Реализовано**: `data/UserFixture` (`AutoCloseable`, инкапсулирует весь жизненный цикл тестового пользователя в **обеих**
+схемах: в `rangiffler-auth` — `user` + две `authority` (`read`/`write`), в `rangiffler-api` — `user` с `country_id` страны `ru`
+(как делает сам `rfr-api`); `INSERT` в конструкторе, `DELETE` в `close()`, проверки `exists()` / `authenticates()` /
+`authorities()` / `apiUserExists()` / `apiUserId()`. Тексты запросов — в `src/test/resources/sql/<schema>/*.sql`
+(папка = схема), читает `data/db/Sql.query(Databases.AUTH, "user-insert")`)
 + `extension/UserExtension` (`BeforeEachCallback` + `ParameterResolver`, только привязка к JUnit: кладёт фикстуру
 в `ExtensionContext.Store` под индексом параметра и резолвит `@User`-параметры) + `annotation/User` + `model/TestUser`.
-Доступ к БД: `db/Databases` (enum `AUTH`/`API` со своими `dataSource()` / `transactionManager()`) и `db/Jdbc`
+Доступ к БД: `data/db/Databases` (enum `AUTH`/`API` со своими `dataSource()` / `transactionManager()`) и `data/db/Jdbc`
 (`client()` → Spring `JdbcClient`, `inTransaction()`); JPA и Spring-контекст в тестах не поднимаются.
 Удаляет пользователя **сам стор** — JUnit закрывает `AutoCloseable`-значения при закрытии контекста теста, `AfterEachCallback`
-не нужен, уборка работает и при падении теста. Оба `DELETE` в `close()` уходят в БД всегда (без транзакции): сбой первого
-не отменяет второй, ошибки агрегируются через `suppressed`; `create()` при этом остаётся в одной транзакции.
+не нужен, уборка работает и при падении теста. Все `DELETE` в `close()` уходят в БД всегда (без транзакции): три команды —
+права и `user` в `rangiffler-auth`, `user` в `rangiffler-api`; сбой одной не отменяет остальные, ошибки агрегируются через
+`suppressed`; `create()` при этом остаётся в одной транзакции.
 Предпосылки UI-тестов создаются так, а не через сам UI (образец — `test/LoginTest`).
 Тест самого расширения — `extension/UserExtensionTest` (он падает, если после тестов в БД остались созданные ими пользователи).
 `@ApiLogin`, фото и партнёры из целевого дизайна корневого README — пока не код.

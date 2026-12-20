@@ -1,4 +1,4 @@
-package io.student.rangiffler.db;
+package io.student.rangiffler.data.db;
 
 import io.student.rangiffler.config.TestProperties;
 import org.springframework.jdbc.datasource.DataSourceTransactionManager;
@@ -24,6 +24,10 @@ public enum Databases {
     source.setPassword(TestProperties.get(key("password"), "secret"));
     this.dataSource = source;
     this.transactionManager = new DataSourceTransactionManager(source);
+  }
+
+  public String schema() {
+    return schema;
   }
 
   public DataSource dataSource() {
