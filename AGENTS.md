@@ -31,13 +31,19 @@
   (в новой сессии шелла — заново; при необходимости сбрось кэш путей: `hash -r`).
 - HQL в `@Query` JPA проверяется только при **старте приложения с живой БД** — `./gradlew build`
   плохой HQL НЕ поймает. Нужно поднять сервис.
+- Стенд требует **Docker Compose v2** — проверять командой `docker compose version`. В `$PATH` docker CLI плагины
+  НЕ ищет: только каталоги `~/.docker/cli-plugins/docker-compose` (приоритет над системным) и
+  `/usr/libexec/docker/cli-plugins/docker-compose` (сюда кладёт пакет Ubuntu `docker-compose-v2`).
+  Сомнительный или устаревший файл в пользовательском каталоге перекрывает системный Compose и целиком ломает
+  `docker compose` (`'compose' is not a docker command`) — поэтому предпочтителен системный пакет.
+  `docker-compose` 1.x — отдельная команда, флага `--wait` у неё нет.
 - Страница `/profile`: выбор страны — MUI `Select`, то есть `<div role="combobox">`, а не `<select>`
   (`selectOption`/`inputValue` не работают, значение появляется только после подгрузки справочника и читается текстом;
   код страны живёт в скрытом `#select-location`). `#image__input` и ссылка `Profile` продублированы в DOM,
   и `img` с `src^="data:image"` два (аватар и флаг страны) — локаторы скоупят `main` / `getByRole(BANNER)`.
 
 ## Порядок запуска и порты (строго в этом порядке)
-1. `docker compose up -d` → MySQL 8.4 на 3306 (контейнер `rfr-mysql`, root/`secret`).
+1. `./localenv.sh` (`docker compose up -d --wait mysql`) → MySQL 8.4 на 3306 (контейнер `rfr-mysql`, root/`secret`).
 2. `rfr-auth` на **9001**.
 3. `rfr-api` на **8081** (при старте нужен `rfr-auth` для JWKS).
 4. `rfr-gql-client` на **3001** (`npm run dev`).
@@ -108,7 +114,7 @@ UI-тесты: `test/auth/LoginTest` (успешный вход), `test/auth/Log
 Тест самого расширения — `extension/UserExtensionTest` (он падает, если после тестов в БД остались созданные ими пользователи).
 `@ApiLogin`, фото и партнёры из целевого дизайна корневого README — пока не код.
 Запуск: `./gradlew :rfr-e2e:test`; один тест: `./gradlew :rfr-e2e:test --tests <FQCN>`; тестам, которые ходят
-в БД, нужен `docker compose up -d`.
+в БД, нужен `./localenv.sh`.
 Параллельное выполнение JUnit **отключено** в `junit-platform.properties` (цифры fixed=3 не учитывать).
 
 ## Прочее

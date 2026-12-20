@@ -77,10 +77,11 @@ Mock контроллеры возвращают статические данн
 #### 1. Запусти зависимости (БД):
 
 ```bash
-docker compose up -d
+./localenv.sh
 ```
 
-Запустит MySQL в Docker контейнере (`rfr-mysql`, порт 3306) из `docker-compose.yaml`.
+Запустит MySQL в Docker контейнере (`rfr-mysql`, порт 3306) из `docker-compose.yml` и дождётся его healthcheck
+(`docker compose up -d --wait mysql`). Нужен Docker Compose v2 — у версии 1.x нет флага `--wait`.
 
 #### 2. Запусти rfr-auth:
 
@@ -663,7 +664,7 @@ public class UserExtensionTest {
     Пример использования в UI-сценарии: `test/auth/LoginTest` — пользователь создаётся в БД, тест только входит через
     `rfr-auth` и проверяет переход в `/my-travels`; предпосылки больше не создаются самим UI-тестом.
 
-Запуск (нужен `docker compose up -d`): `./gradlew :rfr-e2e:test --tests io.student.rangiffler.extension.UserExtensionTest`.
+Запуск (нужен `./localenv.sh`): `./gradlew :rfr-e2e:test --tests io.student.rangiffler.extension.UserExtensionTest`.
 
 #### 7. Реализовать достаточное, на твой взгляд, покрытие e-2-e тестами
 
