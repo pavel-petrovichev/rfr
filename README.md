@@ -118,12 +118,23 @@ npm run dev
 ```bash
 ./gradlew runAll                          # rfr-auth и rfr-api параллельно
 ./gradlew e2e                             # все тесты rfr-e2e
+./gradlew e2eReport                       # все тесты rfr-e2e + Allure-отчёт
 (cd rfr-gql-client && npm ci && npm run dev)   # http://localhost:3001
 ```
 
 `runAll` запускает оба `bootRun` одновременно (`org.gradle.parallel=true` в `gradle.properties`). Консоль при этом
 показывает вывод только одного из них — логи второго смотри, запуская `../gradlew bootRun` из папки модуля
 в отдельном терминале. `e2e` каждый раз гоняет тесты заново, без `UP-TO-DATE`.
+
+`e2eReport` гоняет `e2e` и после него строит Allure-отчёт в
+`rfr-e2e/build/reports/allure-report/allureReport/index.html`. Отчёт строится **и когда тесты упали**
+(`allureReport` объявлен `finalizedBy` для прогона тестов), а код возврата сборки при этом остаётся ошибочным —
+отчёт не маскирует красный прогон. Только отчёт из уже имеющихся результатов: `./gradlew :rfr-e2e:allureReport`,
+отчёт на локальном сервере: `./gradlew :rfr-e2e:allureServe`.
+
+Результаты между прогонами накапливаются в `rfr-e2e/build/allure-results` (старые тесты видны в отчёте
+как `retries`); чтобы отчёт соответствовал одному прогону — `./gradlew :rfr-e2e:clean e2eReport`.
+Подробности — в `rfr-e2e/AGENTS.md`.
 
 #### 6. Проверь работоспособность
 

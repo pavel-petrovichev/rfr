@@ -54,3 +54,14 @@ tasks.register('e2e') {
     description = 'Прогоняет все тесты rfr-e2e, каждый раз заново'
     dependsOn ':rfr-e2e:test'
 }
+
+tasks.register('e2eReport') {
+    group = 'verification'
+    description = 'Прогоняет e2e и строит Allure-отчёт, отчёт строится и при упавших тестах'
+    dependsOn 'e2e'
+    finalizedBy ':rfr-e2e:allureReport'
+}
+
+project(':rfr-e2e').tasks.named('test') {
+    finalizedBy ':rfr-e2e:allureReport'
+}

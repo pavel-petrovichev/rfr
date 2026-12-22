@@ -22,8 +22,9 @@
 - `rfr-gql-client` (React SPA) — **не** Gradle-проект, это отдельное npm/Vite-приложение.
   Не жди, что `./gradlew` соберёт или протестирует фронтенд.
 - Gradle запускай из папки модуля родительским wrapper'ом: `cd rfr-api && ../gradlew bootRun`.
-- Корневые задачи: `./gradlew runAll` (оба бэкенда одновременно) и `./gradlew e2e` (вся суица `rfr-e2e`, всегда заново —
-  `outputs.upToDateWhen { false }` на `test`). Параллельность `runAll` даёт `org.gradle.parallel=true`
+- Корневые задачи: `./gradlew runAll` (оба бэкенда одновременно), `./gradlew e2e` (вся суица `rfr-e2e`, всегда заново —
+  `outputs.upToDateWhen { false }` на `test`) и `./gradlew e2eReport` (то же + Allure-отчёт, отчёт строится и при
+  падении тестов). Параллельность `runAll` даёт `org.gradle.parallel=true`
   в `gradle.properties`; без него `:rfr-auth:bootRun` заблокировал бы сборку и `rfr-api` бы не стартовал.
   Консоль `runAll` показывает вывод только одного `bootRun` (и `--console=verbose` не помогает) — логи второго
   модуля смотри отдельным `../gradlew bootRun` в другом терминале.
@@ -128,6 +129,10 @@ UI-тесты: `test/auth/LoginTest` (успешный вход), `test/auth/Log
 `@ApiLogin`, фото и партнёры из целевого дизайна корневого README — пока не код.
 Запуск: `./gradlew e2e` (вся суица, всегда без пропуска) или `./gradlew :rfr-e2e:test`; один тест:
 `./gradlew :rfr-e2e:test --tests <FQCN>`; тестам, которые ходят в БД, нужен `./localenv.sh`.
+Прогон с Allure-отчётом — `./gradlew e2eReport`; `allureReport` висит `finalizedBy` **и на `e2eReport`, и на самой
+задаче `test`**, потому что финализатор задачи-обёртки при упавшей зависимости не выполняется (задача просто
+не стартует) — только так отчёт строится при красной суице. Подробности (путь к отчёту, накопление
+`build/allure-results` между прогонами) — в `rfr-e2e/AGENTS.md`.
 Параллельное выполнение JUnit **отключено** в `junit-platform.properties` (цифры fixed=3 не учитывать).
 
 ## CI
