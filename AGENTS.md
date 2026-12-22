@@ -173,6 +173,34 @@ UI-тесты: `test/auth/LoginTest` (успешный вход), `test/auth/Log
   запрещён (матчинг по тексту команды, а не по семантике); стирание файла через edit/write.
   Настоящая граница — песочница и права ОС, а не паттерны.
 
+## MCP
+- Серверы — в `.opencode/opencode.jsonc` под `mcp.servers` (в V2 имена серверов НЕ кладутся прямо в `mcp`).
+  Проверка подключения: `/opt/OpenCode/resources/opencode-cli mcp list` (`opencode` в `$PATH` нет, CLI только
+  в составе приложения).
+- Путей вида `/home/<user>/…` в конфиге нет: `{env:NAME}` подставляется внутри `command`, `url` и `environment`,
+  поэтому `npx` и браузер заданы от `{env:HOME}` (`{env:HOME}/.local/opt/node22/bin/npx`,
+  `{env:HOME}/.cache/ms-playwright/chromium-1243/chrome-linux64/chrome`), а `PATH` собирается как
+  `"{env:HOME}/.local/opt/node22/bin:{env:PATH}"` — Node 22 нужен, потому что у `chrome-devtools-mcp`
+  `engines` `^20.19 || ^22.12 || >=23`, а системный Node — 18.
+- Переменная, которой нет в окружении процесса, подставляется **пустой строкой**: `command` начинается с `` и
+  сервер падает с `The argument 'file' cannot be empty` (проверено на `{env:RFR_NPX}`). Автозагрузку `.env`
+  из каталога проекта подтвердить не удалось, поэтому в конфиге используются только гарантированно заданные
+  `HOME` и `PATH`, а не собственные переменные.
+- `chrome-devtools` идёт с `--executablePath` на Chromium из кэша Playwright: Google Chrome в системе НЕ
+  установлен. Номер сборки (`chromium-1243`) — часть пути, после обновления браузеров Playwright его править.
+  Флаги `--headless --isolated` обязательны.
+- `spring` (Spring AI MCP из IDE, `http://127.0.0.1:64442/sse`) и `amplicode`
+  (`http://127.0.0.1:63342/api/mcp`) подключаются одинаково — как `type: local` через мост
+  `npx -y mcp-remote <url>`, оба на Node 22 из `{env:HOME}`. Для Spring это единственный рабочий способ: сервер
+  говорит на устаревшем HTTP+SSE (`GET /sse` отдаёт `event: endpoint` + `/message?sessionId=…`, `POST /sse` →
+  `405`, `POST /mcp` → `404`, `POST /message` → `400`), тогда как `type: remote` шлёт Streamable HTTP, и
+  `protocol: "legacy"` этого не меняет. `mcp-remote` понимает оба транспорта, поэтому и выбран для обоих.
+- `amplicode` сейчас `disabled: true`: встроенный MCP-сервер IDE включается в Settings ▸ AI ▸ MCP Server
+  ▸ Enable MCP Server (при выключенном `POST /api/mcp` отвечает `404`, при этом `/api/amplicode/health` = `UP`);
+  после включения убрать `disabled` и проверить `mcp list`.
+- Серверы с теми же именами объявлены в конфиге каталога выше; проектный конфиг заменяет объект сервера целиком
+  (`type`/`url`/`command` в override обязателен), поэтому репозиторный конфиг самодостаточен.
+
 ## Хуки
 - `.opencode/plugins/java-compile-check/index.js`: после `edit`/`write`/`patch`, затронувших `.java` в
   `rfr-api`/`rfr-auth`/`rfr-e2e`, запускает `./gradlew :<модуль>:compileJava` (для `src/test/` — `compileTestJava`)

@@ -51,5 +51,44 @@
     { "action": "read", "resource": "//etc/**", "effect": "deny" },
     { "action": "read", "resource": "~/.ssh/**", "effect": "deny" },
     { "action": "read", "resource": "~/.aws/**", "effect": "deny" }
-  ]
+  ],
+
+  "mcp": {
+    "servers": {
+      "playwright": {
+        "type": "local",
+        "command": ["{env:HOME}/.local/opt/node22/bin/npx", "-y", "@playwright/mcp@latest", "--browser", "chromium"],
+        "environment": {
+          "NODE_USE_SYSTEM_CA": "1",
+          "PATH": "{env:HOME}/.local/opt/node22/bin:{env:PATH}"
+        }
+      },
+      "chrome-devtools": {
+        "type": "local",
+        "command": [
+          "{env:HOME}/.local/opt/node22/bin/npx", "-y", "chrome-devtools-mcp@latest",
+          "--executablePath", "{env:HOME}/.cache/ms-playwright/chromium-1243/chrome-linux64/chrome",
+          "--headless", "--isolated", "--no-usage-statistics", "--no-performance-crux"
+        ],
+        "environment": {
+          "PATH": "{env:HOME}/.local/opt/node22/bin:{env:PATH}"
+        }
+      },
+      "spring": {
+        "type": "local",
+        "command": ["{env:HOME}/.local/opt/node22/bin/npx", "-y", "mcp-remote", "http://127.0.0.1:64442/sse"],
+        "environment": {
+          "PATH": "{env:HOME}/.local/opt/node22/bin:{env:PATH}"
+        }
+      },
+      "amplicode": {
+        "type": "local",
+        "command": ["{env:HOME}/.local/opt/node22/bin/npx", "-y", "mcp-remote", "http://127.0.0.1:63342/api/mcp"],
+        "environment": {
+          "PATH": "{env:HOME}/.local/opt/node22/bin:{env:PATH}"
+        },
+        "disabled": true
+      }
+    }
+  }
 }
