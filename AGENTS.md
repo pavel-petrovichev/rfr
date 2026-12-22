@@ -1,8 +1,15 @@
 # AGENTS.md — Rangiffler (rfr)
 
 Учебный/дипломный монорепо. Здесь только неочевидные факты, которые экономят время на старте.
-Документация по модулям авторитетна и подробна: перед правкой сервиса прочитай
-`README.md` (корень) плюс `rfr-api/README.md`, `rfr-auth/README.md`, `rfr-gql-client/README.md`.
+Документация по модулям авторитетна и подробна — перед правкой модуля читай его README и его `AGENTS.md`:
+
+| Модуль | Документация |
+|---|---|
+| корень: запуск стенда, Gradle, CI, окружение агента | `README.md`, этот файл |
+| `rfr-api` — GraphQL API (8081) | `rfr-api/README.md`, `rfr-api/AGENTS.md` |
+| `rfr-auth` — OAuth-сервер (9001) | `rfr-auth/README.md`, `rfr-auth/AGENTS.md` |
+| `rfr-e2e` — e2e-тесты | `rfr-e2e/AGENTS.md` и раздел «Модуль E2E» этого файла |
+| `rfr-gql-client` — React SPA (3001) | `rfr-gql-client/README.md`, `rfr-gql-client/AGENTS.md` |
 
 ## Стиль кода
 - **Не писать комментарии к коду.** Никаких Javadoc, блочных или строчных комментариев —
