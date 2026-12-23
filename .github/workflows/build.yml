@@ -182,6 +182,14 @@ jobs:
             echo "Порт $port отвечает"
           done
       - run: ./gradlew e2eReport --console=plain
+      - name: Upload Allure results
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: allure-results
+          path: rfr-e2e/build/allure-results
+          if-no-files-found: ignore
+          retention-days: 14
       - name: Upload Allure report
         if: always()
         uses: actions/upload-artifact@v7
@@ -189,3 +197,4 @@ jobs:
           name: allure-report
           path: rfr-e2e/build/reports/allure-report
           if-no-files-found: ignore
+          retention-days: 14
