@@ -10,6 +10,10 @@ def allureReportVersion = '3.17.0'
 def aspectJVersion = '1.9.25.1'
 def junitVersion = '6.1.3'
 def playwrightVersion = '1.63.0'
+def mysqlDriverVersion = '8.0.33'
+def springVersion = '7.0.9'
+def springSecurityVersion = '7.1.1'
+def commonsLoggingVersion = '1.3.6'
 
 configurations {
     agent {
@@ -28,6 +32,11 @@ dependencies {
     testImplementation "io.qameta.allure:allure-playwright"
     testImplementation "com.microsoft.playwright:playwright:$playwrightVersion"
 
+    testImplementation "mysql:mysql-connector-java:$mysqlDriverVersion"
+    testImplementation "org.springframework:spring-jdbc:$springVersion"
+    testImplementation "org.springframework.security:spring-security-crypto:$springSecurityVersion"
+    testImplementation "commons-logging:commons-logging:$commonsLoggingVersion"
+
     testImplementation "org.junit.jupiter:junit-jupiter"
     testRuntimeOnly "org.junit.platform:junit-platform-launcher"
     testRuntimeOnly "org.aspectj:aspectjrt:$aspectJVersion"
@@ -43,5 +52,6 @@ allure {
 
 test {
     useJUnitPlatform()
+    outputs.upToDateWhen { false }
     jvmArgumentProviders.add({ ["-javaagent:${configurations.agent.singleFile}"] } as CommandLineArgumentProvider)
 }

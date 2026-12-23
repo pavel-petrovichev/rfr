@@ -1,0 +1,94 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "permissions": [
+    { "action": "shell", "resource": "rm *", "effect": "deny" },
+    { "action": "shell", "resource": "*/rm *", "effect": "deny" },
+    { "action": "shell", "resource": "* rm *", "effect": "deny" },
+    { "action": "shell", "resource": "rmdir *", "effect": "deny" },
+    { "action": "shell", "resource": "unlink *", "effect": "deny" },
+    { "action": "shell", "resource": "shred *", "effect": "deny" },
+    { "action": "shell", "resource": "srm *", "effect": "deny" },
+    { "action": "shell", "resource": "trash *", "effect": "deny" },
+    { "action": "shell", "resource": "trash-put *", "effect": "deny" },
+    { "action": "shell", "resource": "gio trash *", "effect": "deny" },
+    { "action": "shell", "resource": "truncate *", "effect": "deny" },
+    { "action": "shell", "resource": "dd *", "effect": "deny" },
+    { "action": "shell", "resource": "find * -delete*", "effect": "deny" },
+    { "action": "shell", "resource": "find * -exec *", "effect": "deny" },
+    { "action": "shell", "resource": "find * -execdir *", "effect": "deny" },
+    { "action": "shell", "resource": "find * -ok *", "effect": "deny" },
+    { "action": "shell", "resource": "find * -fprint*", "effect": "deny" },
+    { "action": "shell", "resource": "xargs *", "effect": "deny" },
+    { "action": "shell", "resource": "sudo *", "effect": "deny" },
+    { "action": "shell", "resource": "eval *", "effect": "deny" },
+    { "action": "shell", "resource": "bash -c *", "effect": "deny" },
+    { "action": "shell", "resource": "sh -c *", "effect": "deny" },
+    { "action": "shell", "resource": "zsh -c *", "effect": "deny" },
+    { "action": "shell", "resource": "python -c *", "effect": "deny" },
+    { "action": "shell", "resource": "python3 -c *", "effect": "deny" },
+    { "action": "shell", "resource": "perl -e *", "effect": "deny" },
+    { "action": "shell", "resource": "node -e *", "effect": "deny" },
+    { "action": "shell", "resource": "ruby -e *", "effect": "deny" },
+    { "action": "shell", "resource": "docker exec *", "effect": "deny" },
+    { "action": "shell", "resource": "watch *", "effect": "deny" },
+    { "action": "shell", "resource": "setsid *", "effect": "deny" },
+    { "action": "shell", "resource": "ionice *", "effect": "deny" },
+    { "action": "shell", "resource": "flock *", "effect": "deny" },
+    { "action": "shell", "resource": "env *", "effect": "deny" },
+    { "action": "shell", "resource": "git config alias.*", "effect": "deny" },
+    { "action": "shell", "resource": "git push *", "effect": "deny" },
+    { "action": "shell", "resource": "git * push *", "effect": "deny" },
+    { "action": "shell", "resource": "git remote add *", "effect": "deny" },
+    { "action": "shell", "resource": "git remote set-url *", "effect": "deny" },
+    { "action": "shell", "resource": "git rm *", "effect": "deny" },
+    { "action": "shell", "resource": "git clean *", "effect": "deny" },
+    { "action": "shell", "resource": "git reset --hard *", "effect": "deny" },
+    { "action": "shell", "resource": "git checkout -- *", "effect": "deny" },
+    { "action": "shell", "resource": "git restore *", "effect": "deny" },
+    { "action": "shell", "resource": "git stash drop *", "effect": "deny" },
+    { "action": "shell", "resource": "git stash clear *", "effect": "deny" },
+    { "action": "shell", "resource": "gh pr merge *", "effect": "deny" },
+    { "action": "read", "resource": "//etc/**", "effect": "deny" },
+    { "action": "read", "resource": "~/.ssh/**", "effect": "deny" },
+    { "action": "read", "resource": "~/.aws/**", "effect": "deny" }
+  ],
+
+  "mcp": {
+    "servers": {
+      "playwright": {
+        "type": "local",
+        "command": ["{env:HOME}/.local/opt/node22/bin/npx", "-y", "@playwright/mcp@latest", "--browser", "chromium"],
+        "environment": {
+          "NODE_USE_SYSTEM_CA": "1",
+          "PATH": "{env:HOME}/.local/opt/node22/bin:{env:PATH}"
+        }
+      },
+      "chrome-devtools": {
+        "type": "local",
+        "command": [
+          "{env:HOME}/.local/opt/node22/bin/npx", "-y", "chrome-devtools-mcp@latest",
+          "--executablePath", "{env:HOME}/.cache/ms-playwright/chromium-1243/chrome-linux64/chrome",
+          "--headless", "--isolated", "--no-usage-statistics", "--no-performance-crux"
+        ],
+        "environment": {
+          "PATH": "{env:HOME}/.local/opt/node22/bin:{env:PATH}"
+        }
+      },
+      "spring": {
+        "type": "local",
+        "command": ["{env:HOME}/.local/opt/node22/bin/npx", "-y", "mcp-remote", "http://127.0.0.1:64442/sse"],
+        "environment": {
+          "PATH": "{env:HOME}/.local/opt/node22/bin:{env:PATH}"
+        }
+      },
+      "amplicode": {
+        "type": "local",
+        "command": ["{env:HOME}/.local/opt/node22/bin/npx", "-y", "mcp-remote", "http://127.0.0.1:63342/api/mcp"],
+        "environment": {
+          "PATH": "{env:HOME}/.local/opt/node22/bin:{env:PATH}"
+        },
+        "disabled": true
+      }
+    }
+  }
+}

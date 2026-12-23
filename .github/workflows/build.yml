@@ -1,0 +1,201 @@
+name: build
+
+on:
+  push:
+    branches:
+      - master
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  changes:
+    name: Detect changed modules
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      api: ${{ steps.filter.outputs.api }}
+      auth: ${{ steps.filter.outputs.auth }}
+      e2e: ${{ steps.filter.outputs.e2e }}
+      frontend: ${{ steps.filter.outputs.frontend }}
+      shared: ${{ steps.filter.outputs.shared }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: dorny/paths-filter@v4
+        id: filter
+        with:
+          predicate-quantifier: some-with-excludes
+          filters: |
+            api:
+              - 'rfr-api/**'
+              - '!**/*.md'
+            auth:
+              - 'rfr-auth/**'
+              - '!**/*.md'
+            e2e:
+              - 'rfr-e2e/**'
+              - '!**/*.md'
+            frontend:
+              - 'rfr-gql-client/**'
+              - '!**/*.md'
+            shared:
+              - 'build.gradle'
+              - 'settings.gradle'
+              - 'gradle.properties'
+              - 'gradle/**'
+              - 'gradlew'
+              - '.github/workflows/**'
+
+  api:
+    name: Build rfr-api
+    needs: changes
+    if: needs.changes.outputs.api == 'true' || needs.changes.outputs.shared == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: gradle
+      - run: ./gradlew :rfr-api:build
+
+  auth:
+    name: Build rfr-auth
+    needs: changes
+    if: needs.changes.outputs.auth == 'true' || needs.changes.outputs.shared == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: gradle
+      - run: ./gradlew :rfr-auth:build
+
+  e2e:
+    name: Compile rfr-e2e
+    needs: changes
+    if: needs.changes.outputs.e2e == 'true' || needs.changes.outputs.shared == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: gradle
+      - run: ./gradlew :rfr-e2e:testClasses
+
+  frontend:
+    name: Build rfr-gql-client
+    needs: changes
+    if: needs.changes.outputs.frontend == 'true' || needs.changes.outputs.shared == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: rfr-gql-client/package-lock.json
+      - run: npm ci
+        working-directory: rfr-gql-client
+      - run: npm run lint
+        working-directory: rfr-gql-client
+      - run: npm run build
+        working-directory: rfr-gql-client
+
+  e2e-stand:
+    name: E2E tests on the stand
+    needs: changes
+    if: |
+      needs.changes.outputs.e2e == 'true' ||
+      needs.changes.outputs.api == 'true' ||
+      needs.changes.outputs.auth == 'true' ||
+      needs.changes.outputs.frontend == 'true' ||
+      needs.changes.outputs.shared == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    services:
+      mysql:
+        image: mysql:8.4.13
+        env:
+          MYSQL_ROOT_PASSWORD: secret
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd "mysqladmin ping -h 127.0.0.1 -uroot -psecret --silent"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 30
+          --health-start-period 40s
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: gradle
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: rfr-gql-client/package-lock.json
+      - uses: actions/cache@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: ms-playwright-${{ hashFiles('rfr-e2e/build.gradle') }}
+      - run: npm ci
+        working-directory: rfr-gql-client
+      - name: Start rfr-auth and rfr-api
+        run: nohup ./gradlew runAll --console=plain > /tmp/runAll.log 2>&1 &
+      - name: Start rfr-gql-client
+        run: nohup npm run dev > /tmp/front.log 2>&1 &
+        working-directory: rfr-gql-client
+      - name: Wait for stand ports
+        run: |
+          for port in 9001 8081 3001; do
+            deadline=$(( SECONDS + 300 ))
+            until (exec 3<>/dev/tcp/127.0.0.1/"$port") 2>/dev/null || (exec 3<>/dev/tcp/::1/"$port") 2>/dev/null; do
+              if (( SECONDS >= deadline )); then
+                echo "Порт $port не поднялся за 300 секунд"
+                ss -ltnp
+                tail -n 80 /tmp/runAll.log /tmp/front.log
+                exit 1
+              fi
+              sleep 2
+            done
+            echo "Порт $port отвечает"
+          done
+      - run: ./gradlew e2eReport --console=plain
+      - name: Upload Allure results
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: allure-results
+          path: rfr-e2e/build/allure-results
+          if-no-files-found: ignore
+          retention-days: 14
+      - name: Upload Allure report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: allure-report
+          path: rfr-e2e/build/reports/allure-report
+          if-no-files-found: ignore
+          retention-days: 14
