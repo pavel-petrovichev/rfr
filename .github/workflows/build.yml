@@ -171,9 +171,10 @@ jobs:
         run: |
           for port in 9001 8081 3001; do
             deadline=$(( SECONDS + 300 ))
-            until (exec 3<>/dev/tcp/127.0.0.1/"$port") 2>/dev/null; do
+            until (exec 3<>/dev/tcp/127.0.0.1/"$port") 2>/dev/null || (exec 3<>/dev/tcp/::1/"$port") 2>/dev/null; do
               if (( SECONDS >= deadline )); then
                 echo "Порт $port не поднялся за 300 секунд"
+                ss -ltnp
                 tail -n 80 /tmp/runAll.log /tmp/front.log
                 exit 1
               fi

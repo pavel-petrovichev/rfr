@@ -157,12 +157,20 @@ UI-тесты: `test/auth/LoginTest` (успешный вход), `test/auth/Log
   `cache-dependency-path: rfr-gql-client/package-lock.json`) для фронта — Vite 8 на более старом Node падает.
 - Job `e2e-stand` поднимает стенд и гоняет суицу: MySQL — `services` (`mysql:8.4.13`, healthcheck
   `mysqladmin ping` вместо ожидания), `./gradlew runAll` и `npm run dev` — фоном через `nohup` с логом в `/tmp`,
-  готовность — цикл на `bash`-редиректе `/dev/tcp/127.0.0.1/<port>` с дедлайном 300 с на порт (не `sleep`:
-  при незапустившемся сервисе шаг падает через 300 с и печатает хвосты обоих логов). Тесты — `./gradlew e2eReport`,
+  готовность — цикл на `bash`-редиректе `/dev/tcp/<loopback>/<port>` по **обоим** адресам (`127.0.0.1` и `::1`)
+  с дедлайном 300 с на порт (не `sleep`: при незапустившемся сервисе шаг падает через 300 с и печатает `ss -ltnp`
+  плюс хвосты обоих логов). Тесты — `./gradlew e2eReport`,
   а `allure-results` и `allure-report` отдаются отдельными артефактами при `if: always()`, то есть и при красной
   суице; в CI рабочий каталог свежий, поэтому артефакт результатов — ровно один прогон, без накопления.
   Хранение обоим артефактам задано `retention-days: 14`: прогон весит ~7,7 МБ (результаты 0,9 + отчёт 6,8),
   а дефолт upload-artifact — 90 дней.
+- Готовность порта проверять **только** на `127.0.0.1` нельзя. `vite.config.ts` берёт `server.host` из
+  `VITE_FRONT_HOST` (`localhost`), а Node (`dns.lookup` с `verbatim: true`) биндит один адрес — тот, что
+  `getaddrinfo` вернул первым: на IPv4-first машине это `127.0.0.1`, на хосте с работающим IPv6 — `::1`, и тогда
+  живой сервер выглядит как «порт не поднялся». Проверено локально: `npm run dev -- --host ::1` даёт
+  `ss -ltn` → только `[::1]:3001`, проба на `127.0.0.1` уходит в таймаут, двойная проба срабатывает мгновенно.
+  Сервер намеренно не пинится на `127.0.0.1`: браузер в тестах и `redirect_uri` `rfr-auth` используют то же имя
+  `localhost`, то есть идут на тот же адрес, что и Vite, — а вот probe обязан принять любой из loopback.
 - Браузер Playwright в CI ставится сам: `com.microsoft.playwright.impl.driver.jar.DriverJar` при первом
   `Playwright.create()` скачивает Chromium в `~/.cache/ms-playwright` (отказ — переменная
   `PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD`), поэтому отдельного шага `playwright install` в воркфлоу нет, только
