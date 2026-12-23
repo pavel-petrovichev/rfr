@@ -92,7 +92,7 @@ public class ProfileTest {
   }
 
   @Test
-  @DisplayName("Reset возвращает сохранённые значения и ничего не сохраняет")
+  @DisplayName("Reset возвращает сохранённые значения, но ничего не сохраняет")
   void shouldResetToSavedValues(@User TestUser user, Page page) {
     ProfilePage profile = openProfile(user, page);
 
