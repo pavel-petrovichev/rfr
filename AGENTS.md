@@ -1,7 +1,5 @@
 # AGENTS.md — Rangiffler (rfr)
 
-Изменение документации для проверки конфигурации CI ещё раз.
-
 Учебный/дипломный монорепо. Здесь только неочевидные факты, которые экономят время на старте.
 Документация по модулям авторитетна и подробна — перед правкой модуля читай его README и его `AGENTS.md`:
 
@@ -157,6 +155,19 @@ UI-тесты: `test/auth/LoginTest` (успешный вход), `test/auth/Log
   сборки — вместе в одном шаге причина падения была бы неоднозначной.
 - CI-окружение: Temurin 25 (`setup-java`, `cache: gradle`) для Java-модулей и Node 22 (`setup-node`,
   `cache-dependency-path: rfr-gql-client/package-lock.json`) для фронта — Vite 8 на более старом Node падает.
+- Job `e2e-stand` поднимает стенд и гоняет суицу: MySQL — `services` (`mysql:8.4.13`, healthcheck
+  `mysqladmin ping` вместо ожидания), `./gradlew runAll` и `npm run dev` — фоном через `nohup` с логом в `/tmp`,
+  готовность — цикл на `bash`-редиректе `/dev/tcp/127.0.0.1/<port>` с дедлайном 300 с на порт (не `sleep`:
+  при незапустившемся сервисе шаг падает через 300 с и печатает хвосты обоих логов). Тесты — `./gradlew e2eReport`,
+  отчёт отдаётся артефактом при `if: always()`, то есть и при красной суице.
+- Браузер Playwright в CI ставится сам: `com.microsoft.playwright.impl.driver.jar.DriverJar` при первом
+  `Playwright.create()` скачивает Chromium в `~/.cache/ms-playwright` (отказ — переменная
+  `PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD`), поэтому отдельного шага `playwright install` в воркфлоу нет, только
+  `actions/cache` на этот каталог с ключом по `rfr-e2e/build.gradle`. Системные библиотеки Chromium берутся из
+  образа раннера; если однажды начнут ругаться — чинится `npx playwright install-deps chromium`.
+- Headless по умолчанию `true` (`TestConfig`, `rfr.headless` / `RFR_HEADLESS`), Xvfb в CI не нужен.
+- `e2e-stand` запускается при изменениях в `rfr-e2e`, `rfr-api`, `rfr-auth`, `rfr-gql-client` или в общих файлах
+  сборки; документация прогон не запускает.
 
 ## Права агента
 - Политика в одном файле — `.opencode/opencode.jsonc`: 47 shell-правил + 3 на чтение, все вида

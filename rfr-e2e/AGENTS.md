@@ -47,3 +47,12 @@ BUILD FAILED in 20s        # exit code 1
 (например `{"total":30,"retries":26}` вместо 13 тестов). Для отчёта по одному прогону —
 `./gradlew :rfr-e2e:clean e2eReport` (после `clean` заново выполняются `downloadNode`, `downloadAllure`,
 `installAllure3`, первые прогоны медленнее).
+
+## Прогон в CI
+
+Job `e2e-stand` в `.github/workflows/build.yml`: MySQL в `services` с healthcheck, `./gradlew runAll` и
+`npm run dev` подняты фоном, порты 9001/8081/3001 дожидаются циклом с дедлайном. Конфигурацию тестам CI
+не задаёт — работают дефолты `TestProperties` (`http://localhost:9001`, `http://localhost:3001`,
+`jdbc:mysql://localhost:3306/rangiffler-<auth|api>`, root/`secret`), поэтому порты сервисов обязаны им
+соответствовать. Браузер Playwright скачивается сам при первом `Playwright.create()`, отдельного шага
+установки нет; headless по умолчанию — Xvfb не нужен.
