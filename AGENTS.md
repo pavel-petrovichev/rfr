@@ -150,6 +150,9 @@ UI-тесты: `test/auth/LoginTest` (успешный вход), `test/auth/Log
   одним правилом», и без него `'!**/*.md'` не исключает документацию из фильтра модуля.
 - Job `e2e` только компилирует тесты (`./gradlew :rfr-e2e:testClasses`): вариант `-x test` отменил бы и компиляцию,
   а сам прогон требует живой стенд (БД + оба бэкенда + фронт) — в CI он пока не настроен.
+- Job `frontend`: `npm ci` → `npm run lint` → `npm run build`. Линтер идёт до сборки отдельным шагом: ESLint с
+  `--max-warnings 0` валится на любом warning, тогда как `build` (`tsc && vite build`) видит только ошибки типов и
+  сборки — вместе в одном шаге причина падения была бы неоднозначной.
 - CI-окружение: Temurin 25 (`setup-java`, `cache: gradle`) для Java-модулей и Node 22 (`setup-node`,
   `cache-dependency-path: rfr-gql-client/package-lock.json`) для фронта — Vite 8 на более старом Node падает.
 
